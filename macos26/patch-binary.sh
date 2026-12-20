@@ -3,9 +3,6 @@
 # Usage: bash patch-binary.sh [rtadvd] [out]   (defaults: /usr/sbin/rtadvd, ./rtadvd.patched)
 set -eu
 IN=${1:-/usr/sbin/rtadvd}; OUT=${2:-rtadvd.patched}
-STOCK_SHA=4da090f5ae0e45760591825bbb73d4c6ce7209d9bf0045dbc4cf4d2b726dfbc7
-sha=$(shasum -a 256 "$IN" | cut -d' ' -f1)
-[ "$sha" = "$STOCK_SHA" ] || { echo "$IN is not the 25G342 rtadvd (sha256 $sha)" >&2; exit 1; }
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 lipo "$IN" -thin x86_64 -output "$TMP/x86_64"
 chmod u+w "$TMP/x86_64"

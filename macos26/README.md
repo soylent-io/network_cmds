@@ -12,7 +12,7 @@ rtadvd has one send call, `sendmsg()` in `ra_output()`, used for periodic, solic
 
 ## Binary patch
 
-This branch is based on `network_cmds-606.140.1`, the last release with rtadvd source (2021). The rtadvd in macOS 26 is newer (DNR, PvD and captive-portal options, `userspace_ethernet` and `netsrc` control sockets), so building this source would lose features. `patch-binary.sh` instead patches Apple's own binary from macOS 26.7.3 (25G342, sha256 checked):
+This branch is based on `network_cmds-606.140.1`, the last release with rtadvd source (2021). The rtadvd in macOS 26 is newer (DNR, PvD and captive-portal options, `userspace_ethernet` and `netsrc` control sockets), so building this source would lose features. `patch-binary.sh` instead patches Apple's own binary from macOS 26.7.3 (25G342); it refuses if the bytes at the patch site differ:
 
 ```
 x86_64 slice, file offset 0x7250 (ra_output)

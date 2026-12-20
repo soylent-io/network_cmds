@@ -1559,7 +1559,7 @@ struct rainfo *rainfo;
 	debuglog("<%s> send RA on %s, # of waitings = %d",
 	       __func__, rainfo->ifname, rainfo->waiting); 
 
-	i = sendmsg(sock, &sndmhdr, 0);
+	i = sendmsg(sock, &sndmhdr, MSG_DONTWAIT);	/* a content filter can keep the send buffer full */
 
 	if (i < 0 || i != rainfo->ra_datalen)  {
 		if (i < 0) {

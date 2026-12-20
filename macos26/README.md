@@ -12,21 +12,17 @@ rtadvd has one send call, `sendmsg()` in `ra_output()`, used for periodic, solic
 
 ## Binary patch
 
-This branch is based on `network_cmds-606.140.1`, the last release with rtadvd source (2021). The rtadvd in macOS 26 is newer (DNR, PvD and captive-portal options, `userspace_ethernet` and `netsrc` control sockets), so building this source would lose features. `patch-binary.sh` instead patches Apple's own binary from macOS 26.7.3 (25G342); it refuses if the bytes at the patch site differ:
+This branch is based on `network_cmds-606.140.1`, the last release with rtadvd source (2021). The rtadvd in macOS 26 is newer (DNR, PvD and captive-portal options, `userspace_ethernet` and `netsrc` control sockets), so building this source would lose features. `patch-binary.sh` instead patches Apple's own binary (x86_64 slice). It doesn't depend on fixed offsets:
 
-```
-x86_64 slice, file offset 0x7250 (ra_output)
-before: e87b94ffff    call  debuglog("send RA on %s, # of waitings = %d")
-        8b3d75550000  mov   edi, [rip+0x5575]     ; sock
-        4c89fe        mov   rsi, r15              ; &sndmhdr
-        31d2          xor   edx, edx              ; flags = 0
-after:  8b3d7a550000  mov   edi, [rip+0x557a]     ; sock (same address)
-        4c89fe        mov   rsi, r15
-        ba80000000    mov   edx, 0x80             ; flags = MSG_DONTWAIT
-        6690          nop
-```
+1. It finds every `call _sendmsg` with `otool -tV` (in 26.7.3 there is one, in `ra_output`).
+2. It writes a stub into the unused zero padding at the end of the `__TEXT` segment (mapped executable):
+   ```
+   or   edx, 0x80     ; flags |= MSG_DONTWAIT
+   jmp  _sendmsg
+   ```
+3. It points each call at the stub, and ad-hoc signs the result with the original identifier and entitlements.
 
-The debug log line is dropped to make room. The result is ad-hoc signed with the original identifier and entitlements.
+It stops if there is no `_sendmsg` call, no x86_64 slice, or no free padding. On macOS 26.7.3 (25G342) it changes the call at `0x100007260` to go through a stub at `0x10000aae0`.
 
 ## Install and revert
 
@@ -40,7 +36,7 @@ sudo bash install.sh patched && sudo reboot
 sudo bash install.sh stock && sudo reboot     # revert
 ```
 
-A macOS update puts Apple's binary back, and the offsets only fit 25G342.
+A macOS update puts Apple's binary back; run `patch-binary.sh` and `install.sh` again.
 
 ## Why upstream has no such fix
 
